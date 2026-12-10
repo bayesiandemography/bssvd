@@ -13,15 +13,13 @@
 #'
 #' @section Truncation and transformation:
 #'
-#' Rates below `eps` are shifted to `eps`,
-#' and all rates are log-transformed,
-#' before the SVD is applied. 
+#' Rates that are not strictly positive are shifted to the
+#' smallest strictly positive finite rate in the same matrix,
+#' using [poputils::trim_0()], and then log-transformed.
 #'
 #' @param data A data frame containing HFD data.
 #' @param n_comp Number of SVD components
 #' to include in result. Default is `5`.
-#' @param eps Floor for rates.
-#' Default is `0.00001`.
 #'
 #' @returns A tibble
 #'
@@ -38,19 +36,16 @@
 #' coef_hfd(asfr_subset)
 #' @export
 coef_hfd <- function(data,
-                     n_comp = 5,
-                     eps = 0.00001) {
+                     n_comp = 5) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 6L,
                     divisible_by = NULL)
-  check_eps(eps)
   n_comp <- as.integer(n_comp)
   data <- tidy_hfd(data)
   hfd_calculate_coef(data = data,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
 }
 
 
@@ -124,8 +119,7 @@ coef_hfd <- function(data,
 data_ssvd_hfd <- function(data,
                           age_min_max = 15,
                           age_max_min = 50,
-                          n_comp = 5,
-                          eps = 0.00001) {
+                          n_comp = 5) {
   poputils::check_n(n = age_min_max,
                     nm_n = "age_min_max",
                     min = NULL,
@@ -141,7 +135,6 @@ data_ssvd_hfd <- function(data,
                     min = 3L,
                     max = 6L,
                     divisible_by = NULL)
-  check_eps(eps)
   cli::cli_progress_message("Tidying data...")
   data <- tidy_hfd(data)
   labels_age <- hfd_make_labels_age(data = data,
@@ -150,8 +143,7 @@ data_ssvd_hfd <- function(data,
   cli::cli_progress_message("Carrying out SVD for 'total'...")
   hfd_total(data = data,
             labels_age = labels_age,
-            n_comp = n_comp,
-            eps = eps)
+            n_comp = n_comp)
 }
 
 
@@ -201,17 +193,15 @@ tidy_hfd <- function(data) {
 #'
 #' @param data A data frame, typically produced by 'tidy_hfd'.
 #' @param n_comp Number of components.
-#' @param eps Floor for rates.
 #'
 #' @returns A tibble
-#' 
+#'
 #' @noRd
-hfd_calculate_coef <- function(data, n_comp, eps) {
+hfd_calculate_coef <- function(data, n_comp) {
   calculate_coef_nosex(data = data,
                        n_comp = n_comp,
-                       transform = "log",
-                       eps = eps)
-}  
+                       transform = "log")
+}
 
 
 ## HAS_TESTS
@@ -310,12 +300,11 @@ hfd_make_labels_age <- function(data, age_min_max, age_max_min) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Floor for rates
 #'
 #' @returns A data frame
 #'
 #' @noRd
-hfd_total <- function(data, labels_age, n_comp, eps) {
+hfd_total <- function(data, labels_age, n_comp) {
   data_split <- .mapply(hfd_get_data_one,
                         dots = list(labels_age = labels_age),
                         MoreArgs = list(data = data))
@@ -328,8 +317,7 @@ hfd_total <- function(data, labels_age, n_comp, eps) {
   ssvd_split <- lapply(x_split,
                        make_matrix_and_offset,
                        transform = "log",
-                       n_comp = n_comp,
-                       eps = eps)
+                       n_comp = n_comp)
   matrix <- lapply(ssvd_split, function(x) x$matrix)
   offset <- lapply(ssvd_split, function(x) x$offset)
   tibble::tibble(type = "total",

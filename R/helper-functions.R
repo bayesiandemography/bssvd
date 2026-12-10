@@ -36,26 +36,22 @@
 #' in which case rows are formed by interacting
 #' sex and age. See below for an example.
 #'
-#' When `transform` is `"log"` or `"logit"`,
-#' `make_matrix_and_offset()` converts any
-#' values in `x` that are less than `eps` to
-#' values greater than or equal to `eps` before
-#' transforming. The converted value is based on
-#' on a main effects model.
-#' 
+#' When `transform` is `"log"`,
+#' [poputils::trim_0()] shifts values that are
+#' not strictly positive to the smallest strictly
+#' positive finite value in `x`, and then the
+#' logarithm is taken.
+#'
 #' When `transform` is `"logit"`,
-#' `make_matrix_and_offset() converts any
-#' values greater than `1-eps` to `1-eps`
-#' before transforming. The converted value
-#' is based on main effects model.
+#' [poputils::trim_01()] shifts values outside
+#' the interval (0, 1) to the smallest or largest
+#' value inside that interval, and then the
+#' logit is taken.
 #'
 #' @param x A matrix with value such as rates,
 #' probabilities, or means.
 #' @param transform `"log"`, `"logit"`, or `"none"`.
 #' @param n_comp Number of components.
-#' @param eps Quantity used in setting
-#' floor and ceiling on value. See
-#' below for details. Default is `0.00001`.
 #'
 #' @returns A named list with two elements:
 #' - `matrix`, a numeric matrix with `n_comp` columns.
@@ -74,8 +70,7 @@
 #' @export
 make_matrix_and_offset <- function(x,
                                    transform,
-                                   n_comp = 10,
-                                   eps = 0.00001) {
+                                   n_comp = 10) {
   ## check 'n_comp'
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
@@ -95,27 +90,13 @@ make_matrix_and_offset <- function(x,
                      i = "{.arg n_comp}: {.val {n_comp}}."))
   ## check 'transform'
   transform <- match.arg(transform, choices = c("log", "logit", "none"))
-  if (transform %in% c("log", "logit")) {
-    n_neg <- sum(x < 0)
-    if (n_neg > 0)
-      cli::cli_abort(paste("{.arg transform} is {.val {transform}} but {.arg x} has",
-                           "{n_neg} negative value{?s}."))
-  }
-  if (transform  == "logit") {
-    n_gt_1 <- sum(x > 1)
-    if (n_gt_1 > 0L)
-      cli::cli_abort(paste("{.arg transform} is {.val {transform}} but {.arg x} has",
-                           "{n_gt_1} value{?s} greater than 1."))
-  }
-  ## check 'eps'
-  check_eps(eps)
   ## transform to log or logit scale if necessary
   if (transform == "log") {
-    x <- replace_zeros(x, eps = eps)
+    x <- poputils::trim_0(x)
     x <- log(x)
   }
   if (transform == "logit") {
-    x <- replace_zeros_ones(x, eps = eps)
+    x <- poputils::trim_01(x)
     x <- poputils::logit(x)
   }
   ## apply svd
@@ -176,12 +157,11 @@ make_matrix_and_offset <- function(x,
 #' @param data A data frame, typically produced by 'tidy_lfp'.
 #' @param n_comp Number of components.
 #' @param transform log (for rates) or logit (for probabilities)
-#' @param eps Value controlling truncation
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-calculate_coef_nosex <- function(data, n_comp, transform, eps) {
+calculate_coef_nosex <- function(data, n_comp, transform) {
   data$age <- poputils::reformat_age(data$age)
   ord <- with(data, order(country, time, age))
   data <- data[ord, , drop = FALSE]
@@ -191,11 +171,11 @@ calculate_coef_nosex <- function(data, n_comp, transform, eps) {
                              measure = "value")
   ans <- remove_cols_with_na(x = ans, n_comp = n_comp)
   if (transform == "log") {
-    ans <- replace_zeros(ans, eps = eps)
+    ans <- poputils::trim_0(ans)
     ans <- log(ans)
   }
   else if (transform == "logit") {
-    ans <- replace_zeros_ones(x = ans, eps = eps)
+    ans <- poputils::trim_01(ans)
     ans <- poputils::logit(ans)
   }
   else
@@ -226,12 +206,11 @@ calculate_coef_nosex <- function(data, n_comp, transform, eps) {
 #' @param data A data frame, typically produced by 'tidy_lfp'.
 #' @param n_comp Number of components.
 #' @param transform log (for rates) or logit (for probabilities)
-#' @param eps Value controlling truncation
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-calculate_coef_sex <- function(data, n_comp, transform, eps) {
+calculate_coef_sex <- function(data, n_comp, transform) {
   data$age <- poputils::reformat_age(data$age)
   ord <- with(data, order(sex, country, time, age))
   data <- data[ord, , drop = FALSE]
@@ -244,11 +223,11 @@ calculate_coef_sex <- function(data, n_comp, transform, eps) {
                 measure = "value")
   ans <- lapply(ans, remove_cols_with_na, n_comp = n_comp)
   if (transform == "log") {
-    ans <- lapply(ans, replace_zeros, eps = eps)
+    ans <- lapply(ans, poputils::trim_0)
     ans <- lapply(ans, log)
   }
   else if (transform == "logit") {
-    ans <- lapply(ans, replace_zeros_ones, eps = eps)
+    ans <- lapply(ans, poputils::trim_01)
     ans <- lapply(ans, poputils::logit)
   }
   else
@@ -348,12 +327,11 @@ combine_offsets_indep <- function(offsets_by_sex) {
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
 #' @param transform Log or logit
-#' @param eps Truncation of rates or probabilities
 #'
 #' @returns A data frame
 #' 
 #' @noRd
-make_indep <- function(data, labels_age, n_comp, transform, eps) {
+make_indep <- function(data, labels_age, n_comp, transform) {
   data <- data[data$sex %in% c("Female", "Male"), ]
   data$sex <- poputils::reformat_sex(data$sex)
   data_split <- .mapply(get_data_one,
@@ -378,8 +356,7 @@ make_indep <- function(data, labels_age, n_comp, transform, eps) {
                          lapply(x_one_age_max,
                                 make_matrix_and_offset,
                                 transform = transform,
-                                n_comp = n_comp,
-                                eps = eps))
+                                n_comp = n_comp))
   n_age <- lengths(labels_age)
   labels_sexgender <- .mapply(rep,
                               dots = list(each = n_age),
@@ -412,12 +389,11 @@ make_indep <- function(data, labels_age, n_comp, transform, eps) {
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
 #' @param transform Log or logit
-#' @param eps Truncation of rates or probabilities
 #'
 #' @returns A data frame
 #'
 #' @noRd
-make_joint <- function(data, labels_age, n_comp, transform, eps) {
+make_joint <- function(data, labels_age, n_comp, transform) {
   data <- data[data$sex %in% c("Female", "Male"), ]
   data$sex <- poputils::reformat_sex(data$sex)
   data_split <- .mapply(get_data_one,
@@ -434,8 +410,7 @@ make_joint <- function(data, labels_age, n_comp, transform, eps) {
   ssvd_split <- lapply(x_split,
                        make_matrix_and_offset,
                        transform = transform,
-                       n_comp = n_comp,
-                       eps = eps)
+                       n_comp = n_comp)
   n_age <- lengths(labels_age)
   labels_age <- lapply(labels_age, rep, times = 2L)
   labels_sexgender <- .mapply(rep,
@@ -458,12 +433,11 @@ make_joint <- function(data, labels_age, n_comp, transform, eps) {
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
 #' @param transform Log or logit
-#' @param eps Truncation of probabilities
 #'
 #' @returns A data frame
 #'
 #' @noRd
-make_total <- function(data, labels_age, n_comp, transform, eps) {
+make_total <- function(data, labels_age, n_comp, transform) {
   data <- data[data$sex == "Total", ]
   data_split <- .mapply(get_data_one,
                         dots = list(labels_age = labels_age),
@@ -477,8 +451,7 @@ make_total <- function(data, labels_age, n_comp, transform, eps) {
   ssvd_split <- lapply(x_split,
                        make_matrix_and_offset,
                        transform = transform,
-                       n_comp = n_comp,
-                       eps = eps)
+                       n_comp = n_comp)
   matrix <- lapply(ssvd_split, function(x) x$matrix)
   offset <- lapply(ssvd_split, function(x) x$offset)
   tibble::tibble(type = "total",
@@ -510,73 +483,3 @@ remove_cols_with_na <- function(x, n_comp) {
   ans
 }
 
-
-## HAS_TESTS
-#' Replace zeros in a matrix of
-#' estimated rates
-#'
-#' Based on a simple main effects model,
-#' replace values below `eps` in `x`, a matrix of
-#' estimated rates. The replacement values
-#' should typically be near 0.
-#'
-#' Assume that `x` is a valid numeric
-#' matrix of rates with no NAs, no negative values,
-#' and no infinite values.
-#'
-#' @param x A matrix of rates.
-#' @param eps Floor on values.
-#'
-#' @return A modified version of
-#' matrix `x`.
-#'
-#' @noRd
-replace_zeros <- function(x, eps) {
-  is_zero <- x < eps
-  if (any(is_zero)) {
-    row_means <- rowMeans(x)
-    col_sums <- colSums(x)
-    standardized_row_means <- proportions(row_means) 
-    predicted <- outer(standardized_row_means, col_sums)
-    x[is_zero] <- pmax(0.5 * predicted[is_zero], eps)
-  }
-  x
-}
-
-
-## HAS_TESTS
-#' Replace zeros and ones in a matrix 'x' of
-#' estimated probabilities
-#'
-#' Based on a simple main effects model,
-#' replace values below `eps` and
-#' above `1 - eps` in `x`,
-#' a matrix of estimated probabilities.
-#' The replacement values should typically be
-#' near 0 or 1.
-#'
-#' Assume that \code{x} is a valid numeric
-#' matrix of rates with no NAs, no negative values,
-#' and no values above one.
-#'
-#' @param x A matrix of probabilities.
-#' @param eps Small quantity defining
-#' floor and ceiling.
-#'
-#' @return A modified version of
-#' matrix \code{x}.
-#'
-#' @noRd
-replace_zeros_ones <- function(x, eps) {
-  is_zero <- x < eps
-  is_one <- x > (1 - eps)
-  if (any(is_zero) || any(is_one)) {
-    row_means <- rowMeans(x)
-    col_sums <- colSums(x)
-    standardized_row_means <- proportions(row_means) 
-    predicted <- outer(standardized_row_means, col_sums)
-    x[is_zero] <- pmax(0.5 * predicted[is_zero], eps)
-    x[is_one] <- pmin(0.5 + 0.5 * predicted[is_one], 1 - eps)
-  }
-  x
-}

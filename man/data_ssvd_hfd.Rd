@@ -4,13 +4,7 @@
 \alias{data_ssvd_hfd}
 \title{Prepare Data from the Human Fertility Database}
 \usage{
-data_ssvd_hfd(
-  data,
-  age_min_max = 15,
-  age_max_min = 50,
-  n_comp = 5,
-  eps = 1e-05
-)
+data_ssvd_hfd(data, age_min_max = 15, age_max_min = 50, n_comp = 5)
 }
 \arguments{
 \item{data}{A data frame containing HFD data.}
@@ -21,9 +15,6 @@ Defaults are \code{15} and \code{50}.}
 
 \item{n_comp}{Number of SVD components
 to include in result. Default is \code{5}.}
-
-\item{eps}{Floor for rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -78,9 +69,9 @@ This shifting of ASFRs is common in analyses of fertility.
 \section{Truncation and transformation}{
 
 
-Rates below \code{eps} are shifted to \code{eps},
-and all rates are log-transformed,
-before the SVD is applied.
+Rates that are not strictly positive are shifted to the
+smallest strictly positive finite rate in the same matrix,
+using \code{\link[poputils:trim_0]{poputils::trim_0()}}, and then log-transformed.
 }
 
 \examples{

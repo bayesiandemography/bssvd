@@ -4,16 +4,13 @@
 \alias{coef_hfd}
 \title{Obtain Coefficients from Scaled SVD of HFD Data}
 \usage{
-coef_hfd(data, n_comp = 5, eps = 1e-05)
+coef_hfd(data, n_comp = 5)
 }
 \arguments{
 \item{data}{A data frame containing HFD data.}
 
 \item{n_comp}{Number of SVD components
 to include in result. Default is \code{5}.}
-
-\item{eps}{Floor for rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -29,9 +26,9 @@ from the SVD.
 \section{Truncation and transformation}{
 
 
-Rates below \code{eps} are shifted to \code{eps},
-and all rates are log-transformed,
-before the SVD is applied.
+Rates that are not strictly positive are shifted to the
+smallest strictly positive finite rate in the same matrix,
+using \code{\link[poputils:trim_0]{poputils::trim_0()}}, and then log-transformed.
 }
 
 \examples{

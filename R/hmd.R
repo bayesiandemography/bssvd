@@ -13,9 +13,9 @@
 #'
 #' @section Truncation and transformation:
 #'
-#' Rates below `eps` are shifted to `eps`,
-#' and all rates are log-transformed,
-#' before the SVD is applied. 
+#' Rates that are not strictly positive are shifted to the
+#' smallest strictly positive finite rate in the same matrix,
+#' using [poputils::trim_0()], and then log-transformed.
 #'
 #' @param zipfile The name of a zipped file downloaded
 #' from the Human Mortality Database.
@@ -28,8 +28,6 @@
 #' @param year_min Only include data for
 #' `year_min` onwards. Ignored if
 #' `year_min` is `NULL` (the default).
-#' @param eps Floor for rates.
-#' Default is `0.00001`.
 #'
 #' @returns A tibble
 #'
@@ -51,8 +49,7 @@ coef_hmd <- function(zipfile,
                      n_comp = 5,
                      date = c("2025-09-25",
                               "2024-02-26"),
-                     year_min = NULL,
-                     eps = 0.00001) {
+                     year_min = NULL) {
   check_n(n = n_comp,
           nm_n = "n_comp",
           min = 3L,
@@ -61,14 +58,12 @@ coef_hmd <- function(zipfile,
   n_comp <- as.integer(n_comp)
   date <- match.arg(date)
   check_year_min(year_min)
-  check_eps(eps)
   data <- hmd_unzip(zipfile = zipfile,
                     date = date)
   data <- hmd_tidy_data(data = data,
                         year_min = year_min)
   hmd_calculate_coef(data = data,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
 }
 
 
@@ -121,14 +116,12 @@ data_ssvd_hmd <- function(zipfile,
                           n_comp = 5,
                           date = c("2025-09-25",
                                    "2024-02-26"),
-                          year_min = NULL,
-                          eps = 0.00001) {
+                          year_min = NULL) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 10L,
                     divisible_by = NULL)
-  check_eps(eps)
   n_comp <- as.integer(n_comp)
   date <- match.arg(date)
   check_year_min(year_min)
@@ -141,11 +134,11 @@ data_ssvd_hmd <- function(zipfile,
   cli::cli_progress_message("Assembling datasets for alternative open age groups...")
   data <- hmd_vary_age_open(data)
   cli::cli_progress_message("Carrying out SVD for 'total'...")
-  total <- hmd_total(data, n_comp = n_comp, eps = eps)
+  total <- hmd_total(data, n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'indep'...")
-  indep <- hmd_indep(data, n_comp = n_comp, eps = eps)
+  indep <- hmd_indep(data, n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'joint'...")
-  joint <- hmd_joint(data, n_comp = n_comp, eps = eps)
+  joint <- hmd_joint(data, n_comp = n_comp)
   cli::cli_progress_message("Combining results...")
   data <- vctrs::vec_rbind(total, indep, joint)
   data <- tibble::as_tibble(data)
@@ -262,18 +255,16 @@ hmd_aggregate_mx_Lx <- function(data) {
 #'
 #' @param data A data frame, typically produced by 'hmd_tidy'.
 #' @param n_comp Number of components.
-#' @param eps Floor for rates
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-hmd_calculate_coef <- function(data, n_comp, eps) {
+hmd_calculate_coef <- function(data, n_comp) {
   data <- data[data$type_age == "single", , drop = FALSE]
   names(data)[match("mx", names(data))] <- "value"
   calculate_coef_sex(data = data,
                      n_comp = n_comp,
-                     transform = "log",
-                     eps = eps)
+                     transform = "log")
 }
 
 
@@ -282,12 +273,11 @@ hmd_calculate_coef <- function(data, n_comp, eps) {
 #'
 #' @param data A data frame
 #' @param n_comp Number of components
-#' @param eps Floor for rates
 #'
 #' @returns A data frame
 #'
 #' @noRd
-hmd_indep <- function(data, n_comp, eps) {
+hmd_indep <- function(data, n_comp) {
   data <- data[data$sex != "Total", ]
   data <- vctrs::vec_split(x = data[c("age", "country", "time", "mx")],
                            by = data[c("type_age", "age_open", "sex")])
@@ -305,8 +295,7 @@ hmd_indep <- function(data, n_comp, eps) {
   l <- lapply(x,
               make_matrix_and_offset,
               transform = "log",
-              n_comp = n_comp,
-              eps = eps)
+              n_comp = n_comp)
   matrix <- lapply(l, function(x) x$matrix)
   offset <- lapply(l, function(x) x$offset)
   n_age <- vapply(offset, function(g) length(g[[1L]]), 0L)
@@ -349,12 +338,11 @@ hmd_indep <- function(data, n_comp, eps) {
 #' @param data A data frame
 #' @param n_comp Number of SVD components
 #' to include in result.
-#' @param eps Floor for rates
 #'
 #' @returns A data frame
 #'
 #' @noRd
-hmd_joint <- function(data, n_comp, eps) {
+hmd_joint <- function(data, n_comp) {
   data <- data[data$sex != "Total", ]
   data <- vctrs::vec_split(x = data[c("age", "sex", "country", "time", "mx")],
                            by = data[c("type_age", "age_open")])
@@ -373,8 +361,7 @@ hmd_joint <- function(data, n_comp, eps) {
   l <- lapply(x,
               make_matrix_and_offset,
               transform = "log",
-              n_comp = n_comp,
-              eps = eps)
+              n_comp = n_comp)
   matrix <- lapply(l, function(x) x$matrix)
   offset <- lapply(l, function(x) x$offset)
   rn <- lapply(matrix, rownames)
@@ -439,12 +426,11 @@ hmd_tidy_data <- function(data, year_min) {
 #' @param data A data frame
 #' @param n_comp Number of SVD components
 #' to include in result.
-#' @param eps Floor for rates
 #'
 #' @returns A data frame
 #'
 #' @noRd
-hmd_total <- function(data, n_comp, eps) {
+hmd_total <- function(data, n_comp) {
   data <- data[data$sex == "Total", ]
   data <- vctrs::vec_split(x = data[c("age", "country", "time", "mx")],
                            by = data[c("type_age", "age_open")])
@@ -462,8 +448,7 @@ hmd_total <- function(data, n_comp, eps) {
   l <- lapply(x,
               make_matrix_and_offset,
               transform = "log",
-              n_comp = n_comp,
-              eps = eps)
+              n_comp = n_comp)
   matrix <- lapply(l, function(x) x$matrix)
   offset <- lapply(l, function(x) x$offset)
   labels_age <- lapply(matrix, rownames)

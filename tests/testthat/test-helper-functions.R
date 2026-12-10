@@ -5,8 +5,7 @@ test_that("'calculate_coef_nosex' works with valid inputs - log", {
   data <- tidy_hfd(asfr_subset)
   suppressMessages(ans <- calculate_coef_nosex(data,
                                                n_comp = 5L,
-                                               transform = "log",
-                                               eps = 0.001))
+                                               transform = "log"))
   expect_true(tibble::is_tibble(ans))
   expect_setequal(names(ans), c("country", "time", "component", "coef"))
   expect_equal(mean(ans$coef), 0)
@@ -16,8 +15,7 @@ test_that("'calculate_coef_nosex' works with valid inputs - logit", {
   data <- tidy_hfd(asfr_subset)
   suppressMessages(ans <- calculate_coef_nosex(data,
                                                n_comp = 5L,
-                                               transform = "logit",
-                                               eps = 0.001))
+                                               transform = "logit"))
   expect_true(tibble::is_tibble(ans))
   expect_setequal(names(ans), c("country", "time", "component", "coef"))
   expect_equal(mean(ans$coef), 0)
@@ -27,8 +25,7 @@ test_that("'calculate_coef_nosex' throws error withe invalid transform", {
   data <- tidy_hfd(asfr_subset)
   expect_error(calculate_coef_nosex(data,
                                     n_comp = 5L,
-                                    transform = "wrong",
-                                    eps = 0.001),
+                                    transform = "wrong"),
                "Internal error")
 })
 
@@ -42,8 +39,7 @@ test_that("'calculate_coef_sex' works with valid inputs", {
   data <- tidy_wmd(file)
   suppressMessages(ans <- calculate_coef_sex(data,
                                              n_comp = 3,
-                                             transform = "logit",
-                                             eps = 0.001))
+                                             transform = "logit"))
   expect_true(tibble::is_tibble(ans))
   expect_setequal(names(ans),
                   c("sex", "country", "time", "component", "coef"))
@@ -91,7 +87,7 @@ test_that("'make_indep' works with valid inputs", {
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
   ans_obtained <- make_indep(data, labels_age = labels_age, n_comp = 5,
-                             transform = "logit", eps = 0.00001)
+                             transform = "logit")
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgTMatrix")))
@@ -116,12 +112,10 @@ test_that("'make_indep' works with valid inputs", {
   }
   offset_f <- make_matrix_and_offset(matrix_sex("Female"),
                                      transform = "logit",
-                                     n_comp = 5,
-                                     eps = 0.00001)$offset
+                                     n_comp = 5)$offset
   offset_m <- make_matrix_and_offset(matrix_sex("Male"),
                                      transform = "logit",
-                                     n_comp = 5,
-                                     eps = 0.00001)$offset
+                                     n_comp = 5)$offset
   i_f <- seq_len(n_age)
   i_m <- i_f + n_age
   for (r in seq_len(5)) {
@@ -146,7 +140,7 @@ test_that("'make_joint' works with valid inputs", {
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
   ans_obtained <- make_joint(data, labels_age = labels_age, n_comp = 5,
-                             transform = "logit", eps = 0.00001)
+                             transform = "logit")
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
@@ -254,26 +248,28 @@ test_that("'make_matrix_and_offset' gives expected error when too few rows", {
                  "`nrow\\(x\\)` less than `n_comp`.")
 })
 
-test_that("'make_matrix_and_offset' gives expected error when negative values", {
+test_that("'make_matrix_and_offset' trims negative rates with trim_0", {
     x <- expand.grid(age = 0:10,
                      sex = c("F", "M", "T"),
                      year = 2000:2001,
                      country = c("a", "b"))
     x$value <- c(-2, -2, rep(0.1, times = nrow(x) - 2))
     x <- poputils::to_matrix(x, rows = age, cols = c(sex, year, country), measure = value)
-    expect_error(make_matrix_and_offset(x = x, transform = "log"),
-                 "`transform` is \"log\" but `x` has 2 negative values")
+    ans <- make_matrix_and_offset(x = x, transform = "log")
+    expect_false(any(is.infinite(ans$matrix)))
+    expect_false(any(vapply(ans$offset, function(g) any(is.infinite(g)), FALSE)))
 })
 
-test_that("'make_matrix_and_offset' gives expected error when values greater than 1", {
+test_that("'make_matrix_and_offset' trims probabilities above 1 with trim_01", {
     x <- expand.grid(age = 0:10,
                      sex = c("F", "M", "T"),
                      year = 2000:2001,
                      country = c("a", "b"))
     x$value <- c(2, 2, rep(0.1, times = nrow(x) - 2))
     x <- poputils::to_matrix(x, rows = age, cols = c(sex, year, country), measure = value)
-    expect_error(make_matrix_and_offset(x = x, transform = "logit"),
-                 "`transform` is \"logit\" but `x` has 2 values greater than 1.")
+    ans <- make_matrix_and_offset(x = x, transform = "logit")
+    expect_false(any(is.infinite(ans$matrix)))
+    expect_false(any(vapply(ans$offset, function(g) any(is.infinite(g)), FALSE)))
 })
 
 ## 'make_total' ---------------------------------------------------------------
@@ -290,7 +286,7 @@ test_that("'make_total' works with valid inputs", {
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
   ans_obtained <- make_total(data, labels_age = labels_age, n_comp = 5,
-                             transform = "logit", eps = 0.00001)
+                             transform = "logit")
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
@@ -313,27 +309,4 @@ test_that("'remove_cols_with_na' works when NAs present", {
                "After removing columns with NAs, matrix has too few columns to perform SVD.")
 })
 
-
-## 'replace_zeros' ------------------------------------------------------------
-
-test_that("'replace_zeros' performs correctly with valid inputs", {
-    x <- matrix(runif(n = 100, min = 0, max = 2), nrow = 5)
-    x[sample(100, 10)] <- 0
-    ans_obtained <- replace_zeros(x, eps = 0.01)
-    expect_true(all(ans_obtained > 0.01))
-    expect_true(all(ans_obtained[x > 0.01] == x[x > 0.01]))
-})
-
-
-## 'replace_zeros_ones' -------------------------------------------------------
-
-test_that("'replace_zeros_ones' performs correctly with valid inputs", {
-    x <- matrix(runif(n = 100, min = 0, max = 1), nrow = 5)
-    x[sample(100, 5)] <- 0
-    x[sample(100, 5)] <- 1
-    ans_obtained <- replace_zeros_ones(x, eps = 0.01)
-    expect_true(all(ans_obtained > 0))
-    expect_true(all(ans_obtained < 1))
-    expect_true(all(ans_obtained[(x > 0.01) & (x < .99)] == x[(x > 0.01) & (x < 0.99)]))
-})
 

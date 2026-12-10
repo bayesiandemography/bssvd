@@ -27,7 +27,7 @@ test_that("'hfd_calculate_coef' works with valid inputs", {
                       age = 15:54,
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
-  ans <- hfd_calculate_coef(data, n_comp = 5, eps = 0.00001)
+  ans <- hfd_calculate_coef(data, n_comp = 5)
   expect_setequal(names(ans), c("country", "time", "component", "coef"))
 })
 
@@ -160,8 +160,7 @@ test_that("'hfd_total' works with valid inputs", {
   labels_age <- hfd_make_labels_age(data = data,
                                     age_min_max = 15,
                                     age_max_min = 45)
-  ans_obtained <- hfd_total(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.0001)
+  ans_obtained <- hfd_total(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))

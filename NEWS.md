@@ -1,6 +1,13 @@
 
 # bssvd 0.2.0.9000
 
+* `make_matrix_and_offset()`, `data_ssvd_*()`, `coef_*()`, and
+  `percent_variance()` trim rates with `poputils::trim_0()` and
+  probabilities with `poputils::trim_01()`. Values above 1 are
+  shifted to the largest probability below 1, rather than
+  rejected. The `eps` argument is removed. Depends on poputils
+  0.7.0.9011 or later.
+
 * Tidied documentation and tests
 
 * `make_matrix_and_offset()` returns one offset for each component

@@ -20,19 +20,15 @@
 #'
 #' @section Truncation and transformation:
 #' 
-#' Reported proportions outside `(eps, 1-eps)`
-#' are shifted to `eps` or `1-eps`, and
-#' all values are logit-transformed,
-#' before the SVD is applied.
+#' Proportions outside (0, 1) are shifted to the smallest
+#' or largest proportion inside that interval, using
+#' [poputils::trim_01()], and then logit-transformed.
 #'
 #' @param data Data frame with attendance data.
 #' (Data from multiple files combined, but otherwise
 #' unprocessed).
 #' @param n_comp Number of SVD components
 #' to include in result. Default is `5`.
-#' @param eps Parameter for truncating
-#' probabililities.
-#' Default is `0.00001`.
 #'
 #' @returns A tibble
 #'
@@ -47,19 +43,16 @@
 #' coef_csa(un_csa_subset)
 #' @export
 coef_csa <- function(data,
-                     n_comp = 5,
-                     eps = 0.00001) {
+                     n_comp = 5) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 6L,
                     divisible_by = NULL)
   n_comp <- as.integer(n_comp)
-  check_eps(eps)
   data <- tidy_csa(data)
   csa_calculate_coef(data = data,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
 }
 
 
@@ -91,7 +84,7 @@ coef_csa <- function(data,
 #' csa_data <- data_ssvd_ssvd(data)
 #' ```
 #'
-#' @section coef_csa Truncation and transformation
+#' @inheritSection coef_csa Truncation and transformation
 #'
 #' @inheritParams coef_csa
 #'
@@ -108,33 +101,28 @@ coef_csa <- function(data,
 #' data_ssvd_csa(un_csa_subset)
 #' @export
 data_ssvd_csa <- function(data,
-                          n_comp = 5,
-                          eps = 0.00001) {
+                          n_comp = 5) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 10L,
                     divisible_by = NULL)
   n_comp <- as.integer(n_comp)
-  check_eps(eps)
   cli::cli_progress_message("Tidying data...")
   data <- tidy_csa(data)
   labels_age <- csa_make_labels_age()
   cli::cli_progress_message("Carrying out SVD for 'total'...")
   total <- csa_total(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'indep'...")
   indep <- csa_indep(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'joint'...")
   joint <- csa_joint(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Combining results...")
   data <- vctrs::vec_rbind(total, indep, joint)
   data <- tibble::as_tibble(data)
@@ -223,16 +211,14 @@ tidy_csa <- function(data) {
 #'
 #' @param data A data frame, typically produced by 'tidy_wmd'.
 #' @param n_comp Number of components.
-#' @param eps Truncation parameter
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-csa_calculate_coef <- function(data, n_comp, eps) {
+csa_calculate_coef <- function(data, n_comp) {
   calculate_coef_sex(data = data,
                      n_comp = n_comp,
-                     transform = "logit",
-                     eps = eps)
+                     transform = "logit")
 }
 
 
@@ -242,17 +228,15 @@ csa_calculate_coef <- function(data, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #' 
 #' @noRd
-csa_indep <- function(data, labels_age, n_comp, eps) {
+csa_indep <- function(data, labels_age, n_comp) {
   make_indep(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 
@@ -262,17 +246,15 @@ csa_indep <- function(data, labels_age, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #'
 #' @noRd
-csa_joint <- function(data, labels_age, n_comp, eps) {
+csa_joint <- function(data, labels_age, n_comp) {
   make_joint(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 
@@ -282,17 +264,15 @@ csa_joint <- function(data, labels_age, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation of probabilities
 #'
 #' @returns A data frame
 #'
 #' @noRd
-csa_total <- function(data, labels_age, n_comp, eps) {
+csa_total <- function(data, labels_age, n_comp) {
   make_total(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 

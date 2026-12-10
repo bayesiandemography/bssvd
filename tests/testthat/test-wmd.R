@@ -61,7 +61,7 @@ test_that("'wmd_calculate_coef' works with valid inputs", {
                                                  open = TRUE),
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
-  ans_obtained <- wmd_calculate_coef(data, n_comp = 5, eps = 0.001)
+  ans_obtained <- wmd_calculate_coef(data, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("sex", "country", "time", "component", "coef"))
 })
@@ -79,8 +79,7 @@ test_that("'wmd_indep' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- wmd_make_labels_age()
-  ans_obtained <- wmd_indep(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- wmd_indep(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender",
                     "matrix", "offset"))
@@ -105,8 +104,7 @@ test_that("'wmd_joint' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- wmd_make_labels_age()
-  ans_obtained <- wmd_joint(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- wmd_joint(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))

@@ -99,8 +99,7 @@ test_that("'himd_calculate_coef' works with valid inputs - rate", {
                       type_age = "single",
                       age_open = 45)
   data$value <- runif(n = nrow(data))
-  ans_obtained <- himd_calculate_coef(data, measure_type = "rate", n_comp = 5,
-                                      eps = 0.001)
+  ans_obtained <- himd_calculate_coef(data, measure_type = "rate", n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("country_orig_dest", "time", "component", "coef"))
   expect_equal(mean(ans_obtained$coef), 0)
@@ -114,8 +113,7 @@ test_that("'himd_calculate_coef' works with valid inputs - prob", {
                       type_age = "single",
                       age_open = 45)
   data$value <- runif(n = nrow(data))
-  ans_obtained <- himd_calculate_coef(data, measure_type = "prob", n_comp = 5,
-                                      eps = 0.001)
+  ans_obtained <- himd_calculate_coef(data, measure_type = "prob", n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("country_orig_dest", "time", "component", "coef"))
   expect_equal(mean(ans_obtained$coef), 0)
@@ -137,7 +135,7 @@ test_that("'himd_total' works with valid inputs", {
                             type_age = c("single", "five"),
                             age_open = 50))
   data$value <- runif(n = nrow(data))
-  ans_obtained <- himd_total(data, n_comp = 6, transform = "log", eps = 0.0001)
+  ans_obtained <- himd_total(data, n_comp = 6, transform = "log")
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))

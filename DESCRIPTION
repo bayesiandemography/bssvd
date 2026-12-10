@@ -23,7 +23,7 @@ Depends:
 Imports:
     cli,
     Matrix,
-    poputils (>= 0.4.0),
+    poputils (>= 0.7.0.9011),
     readxl,
     tibble,
     vctrs (>= 0.0.7)
@@ -33,6 +33,8 @@ Suggests:
     testthat (>= 3.0.0),
     utils
 Config/testthat/edition: 3
+Remotes:
+    bayesiandemography/poputils
 Roxygen: list(markdown = TRUE)
 URL: https://bayesiandemography.github.io/bssvd/
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.0

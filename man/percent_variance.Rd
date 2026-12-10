@@ -10,8 +10,7 @@ percent_variance(
   transform,
   measure = "value",
   cols = c("country", "time"),
-  n_comp = 5,
-  eps = 1e-05
+  n_comp = 5
 )
 }
 \arguments{
@@ -28,9 +27,6 @@ used to distinguish different age profiles.}
 
 \item{n_comp}{Number of components to
 give percentages for. Default is \code{5}.}
-
-\item{eps}{Parameter controlling truncation.
-See below for details. Default is \code{0.00001}.}
 }
 \value{
 A numeric vector of length \code{n_comp}.
@@ -49,18 +45,16 @@ the \code{measure} and \code{cols} arguments. The age
 and \code{cols} arguments must uniquely identify
 all cells in the dataset.
 
-When \code{transform} is \code{"log"} or \code{"logit"},
-\code{percent_variance()} converts any
-values for the measure variable
-that are less than \code{eps} to
-values greater than or equal to \code{eps} before
-transforming. The converted value is based on
-on a main effects model.
+When \code{transform} is \code{"log"},
+\code{\link[poputils:trim_0]{poputils::trim_0()}} shifts values that are
+not strictly positive to the smallest strictly
+positive finite value in the matrix, and then
+the logarithm is taken.
 
 When \code{transform} is \code{"logit"},
-\verb{precent_variange() converts any values greater than }1-eps\verb{to values less than or equal to}1-eps`
-before transforming. The converted value
-is based on main effects model.
+\code{\link[poputils:trim_01]{poputils::trim_01()}} shifts values outside
+(0, 1) to the smallest or largest value inside
+that interval, and then the logit is taken.
 }
 \examples{
 asfr_subset |>

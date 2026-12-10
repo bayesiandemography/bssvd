@@ -1,39 +1,4 @@
 
-## 'check_eps' ----------------------------------------------------------------
-
-test_that("'check_eps' returns TRUE with valid inputs", {
-    expect_true(check_eps(0.001))
-    expect_true(check_eps(eps = 0.000000001))
-})
-
-test_that("'check_eps' throws correct error with non-numeric", {
-    expect_error(check_eps("4"),
-                 "`eps` is non-numeric")
-})
-
-test_that("'check_eps' throws correct error with 0 length", {
-    expect_error(check_eps(integer()),
-                 "`eps` does not have length 1")
-})
-
-test_that("'check_eps' throws correct error with NA", {
-    expect_error(check_eps(NA_real_),
-                 "`eps` is NA")
-})
-
-test_that("'check_eps' throws correct error with Inf", {
-    expect_error(check_eps(Inf),
-                 "`eps` is non-finite.")
-})
-
-test_that("'check_eps' throws correct error with non-positive", {
-    expect_error(check_eps(0),
-                 "`eps` is non-positive.")
-    expect_error(check_eps(-1),
-                 "`eps` is non-positive.")
-})
-
-
 ## 'check_is_matrix' ----------------------------------------------------------
 
 test_that("'check_is_matrix' works with valid inputs", {

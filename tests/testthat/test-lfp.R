@@ -50,7 +50,7 @@ test_that("'lfp_calculate_coef' works with valid inputs", {
                                                  open = TRUE),
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
-  ans_obtained <- lfp_calculate_coef(data, n_comp = 5, eps = 0.0001)
+  ans_obtained <- lfp_calculate_coef(data, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("sex", "country", "time", "component", "coef"))
 })
@@ -69,8 +69,7 @@ test_that("'lfp_indep' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
-  ans_obtained <- lfp_indep(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- lfp_indep(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgTMatrix")))
@@ -95,8 +94,7 @@ test_that("'lfp_joint' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
-  ans_obtained <- lfp_joint(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- lfp_joint(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
@@ -150,8 +148,7 @@ test_that("'lfp_total' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- lfp_make_labels_age(data = data, age_max = 65)
-  ans_obtained <- lfp_total(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- lfp_total(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))

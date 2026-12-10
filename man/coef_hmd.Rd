@@ -8,8 +8,7 @@ coef_hmd(
   zipfile,
   n_comp = 5,
   date = c("2025-09-25", "2024-02-26"),
-  year_min = NULL,
-  eps = 1e-05
+  year_min = NULL
 )
 }
 \arguments{
@@ -27,9 +26,6 @@ Choices are \code{"2025-09-25"}, \code{"2024-02-26"}.
 \item{year_min}{Only include data for
 \code{year_min} onwards. Ignored if
 \code{year_min} is \code{NULL} (the default).}
-
-\item{eps}{Floor for rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -45,9 +41,9 @@ from the SVD.
 \section{Truncation and transformation}{
 
 
-Rates below \code{eps} are shifted to \code{eps},
-and all rates are log-transformed,
-before the SVD is applied.
+Rates that are not strictly positive are shifted to the
+smallest strictly positive finite rate in the same matrix,
+using \code{\link[poputils:trim_0]{poputils::trim_0()}}, and then log-transformed.
 }
 
 \examples{

@@ -8,8 +8,7 @@ coef_himd(
   zipfile,
   time_interval = 1,
   measure_type = c("rate", "prob"),
-  n_comp = 5,
-  eps = 1e-05
+  n_comp = 5
 )
 }
 \arguments{
@@ -29,10 +28,6 @@ Default is \code{"rate"}.}
 
 \item{n_comp}{Number of SVD components
 to include in result. Default is \code{5}.}
-
-\item{eps}{Parameter for truncating
-probabililities or rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -48,17 +43,16 @@ from the SVD.
 \section{Truncation and transformation}{
 
 
-If \code{measure_type} is \code{"prob"}, then
-reported probabilities outside \verb{(eps, 1-eps)}
-are shifted to \code{eps} or \code{1-eps}, and
-all values are logit-transformed,
-before the SVD is applied.
+If \code{measure_type} is \code{"rate"}, probabilities are
+converted to rates with \code{-log1p(-x)}. Rates that
+are not strictly positive are then shifted to the
+smallest strictly positive finite rate in the same
+matrix, using \code{\link[poputils:trim_0]{poputils::trim_0()}}, and log-transformed.
 
-If \code{measure_type} is \code{"rate"}, then
-reported probabilities less than \code{eps}
-are shifted to \code{eps},
-and all values are log-transformed,
-before the SVD is applied.
+If \code{measure_type} is \code{"prob"}, values outside (0, 1)
+are shifted to the smallest or largest value inside
+that interval, using \code{\link[poputils:trim_01]{poputils::trim_01()}}, and then
+logit-transformed.
 }
 
 \examples{

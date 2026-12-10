@@ -39,7 +39,7 @@ test_that("'csa_calculate_coef' works with valid inputs", {
                       age = 5:24,
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
-  ans_obtained <- csa_calculate_coef(data, n_comp = 5, eps = 0.001)
+  ans_obtained <- csa_calculate_coef(data, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("sex", "country", "time", "component", "coef"))
 })
@@ -56,8 +56,7 @@ test_that("'csa_indep' works with valid inputs", {
   labels_age <- csa_make_labels_age()
   ans_obtained <- csa_indep(data,
                             labels_age = labels_age,
-                            n_comp = 5,
-                            eps = 0.001)
+                            n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender",
                     "matrix", "offset"))
@@ -79,8 +78,7 @@ test_that("'csa_joint' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- csa_make_labels_age()
-  ans_obtained <- csa_joint(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- csa_joint(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
@@ -101,8 +99,7 @@ test_that("'csa_total' works with valid inputs", {
                       time = 2001:2005)
   data$value <- runif(n = nrow(data))
   labels_age <- csa_make_labels_age()
-  ans_obtained <- csa_total(data, labels_age = labels_age, n_comp = 5,
-                            eps = 0.001)
+  ans_obtained <- csa_total(data, labels_age = labels_age, n_comp = 5)
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))

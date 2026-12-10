@@ -15,10 +15,9 @@
 #'
 #' @section Truncation and transformation:
 #' 
-#' Reported proportions outside `(eps, 1-eps)`
-#' are shifted to `eps` or `1-eps`, and
-#' all values are logit-transformed,
-#' before the SVD is applied.
+#' Proportions outside (0, 1) are shifted to the smallest
+#' or largest proportion inside that interval, using
+#' [poputils::trim_01()], and then logit-transformed.
 #'
 #' @param file Path to excel spreadsheet
 #' holding World Marriage Data
@@ -30,9 +29,6 @@
 #' or "ever-married". Note that both statuses
 #' include consensual and de facto unions,
 #' in addition to legal marriages.
-#' @param eps Parameter for truncating
-#' probabililities or rates.
-#' Default is `0.00001`.
 #'
 #' @returns A tibble
 #'
@@ -53,21 +49,18 @@
 #' @export
 coef_wmd <- function(file,
                      n_comp = 5,
-                     status = c("current", "ever"),
-                     eps = 0.00001) {
+                     status = c("current", "ever")) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 6L,
                     divisible_by = NULL)
-  check_eps(eps)
   n_comp <- as.integer(n_comp)
   status <- match.arg(status)
   data <- tidy_wmd(file = file,
                    status = status)
   wmd_calculate_coef(data = data,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
 }
 
 
@@ -93,7 +86,7 @@ coef_wmd <- function(file,
 #' wmd_data <- data_ssvd_wmd("undesa_pd_2019_wmd_marital_status.xlsx")
 #' ```
 #'
-#' @section coef_wmd Truncation and transformation
+#' @inheritSection coef_wmd Truncation and transformation
 #'
 #' @inheritParams coef_wmd
 #'
@@ -116,14 +109,12 @@ coef_wmd <- function(file,
 #' @export
 data_ssvd_wmd <- function(file,
                           n_comp = 5,
-                          status = c("current", "ever"),
-                          eps = 0.00001) {
+                          status = c("current", "ever")) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 10L,
                     divisible_by = NULL)
-  check_eps(eps)
   n_comp <- as.integer(n_comp)
   status <- match.arg(status)
   cli::cli_progress_message("Tidying data...")
@@ -132,13 +123,11 @@ data_ssvd_wmd <- function(file,
   cli::cli_progress_message("Carrying out SVD for 'indep'...")
   indep <- wmd_indep(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'joint'...")
   joint <- wmd_joint(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Combining results...")
   data <- vctrs::vec_rbind(indep, joint)
   data <- tibble::as_tibble(data)
@@ -227,16 +216,14 @@ tidy_wmd <- function(file, status = c("current", "ever")) {
 #'
 #' @param data A data frame, typically produced by 'tidy_wmd'.
 #' @param n_comp Number of components.
-#' @param eps Truncation parameter
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-wmd_calculate_coef <- function(data, n_comp, eps) {
+wmd_calculate_coef <- function(data, n_comp) {
   calculate_coef_sex(data = data,
                      n_comp = n_comp,
-                     transform = "logit",
-                     eps = eps)
+                     transform = "logit")
 }
 
 
@@ -246,17 +233,15 @@ wmd_calculate_coef <- function(data, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #' 
 #' @noRd
-wmd_indep <- function(data, labels_age, n_comp, eps) {
+wmd_indep <- function(data, labels_age, n_comp) {
   make_indep(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 ## HAS_TESTS
@@ -265,17 +250,15 @@ wmd_indep <- function(data, labels_age, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #'
 #' @noRd
-wmd_joint <- function(data, labels_age, n_comp, eps) {
+wmd_joint <- function(data, labels_age, n_comp) {
   make_joint(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 

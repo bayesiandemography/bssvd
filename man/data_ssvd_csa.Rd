@@ -4,7 +4,7 @@
 \alias{data_ssvd_csa}
 \title{Prepare Census School Attendance Data}
 \usage{
-data_ssvd_csa(data, n_comp = 5, eps = 1e-05)
+data_ssvd_csa(data, n_comp = 5)
 }
 \arguments{
 \item{data}{Data frame with attendance data.
@@ -13,10 +13,6 @@ unprocessed).}
 
 \item{n_comp}{Number of SVD components
 to include in result. Default is \code{5}.}
-
-\item{eps}{Parameter for truncating
-probabililities.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -48,8 +44,12 @@ data frame.
 }\if{html}{\out{</div>}}
 }
 
-\section{coef_csa Truncation and transformation}{
+\section{Truncation and transformation}{
 
+
+Proportions outside (0, 1) are shifted to the smallest
+or largest proportion inside that interval, using
+\code{\link[poputils:trim_01]{poputils::trim_01()}}, and then logit-transformed.
 }
 
 \examples{

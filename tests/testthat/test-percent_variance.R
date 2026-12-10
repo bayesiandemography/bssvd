@@ -13,8 +13,7 @@ test_that("percent_variance returns named cumulative % variance", {
     transform = "log",
     measure = "value",
     cols = c("country", "time"),
-    n_comp = 2,
-    eps = 1e-5
+    n_comp = 2
   )
   expect_type(ans, "double")
   expect_length(ans, 2)

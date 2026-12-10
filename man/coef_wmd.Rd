@@ -5,7 +5,7 @@
 \title{Obtain Coefficients from Scaled SVD of
 World Marriage Data}
 \usage{
-coef_wmd(file, n_comp = 5, status = c("current", "ever"), eps = 1e-05)
+coef_wmd(file, n_comp = 5, status = c("current", "ever"))
 }
 \arguments{
 \item{file}{Path to excel spreadsheet
@@ -20,10 +20,6 @@ the marriage staus "currently married"
 or "ever-married". Note that both statuses
 include consensual and de facto unions,
 in addition to legal marriages.}
-
-\item{eps}{Parameter for truncating
-probabililities or rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -40,10 +36,9 @@ from the SVD.
 \section{Truncation and transformation}{
 
 
-Reported proportions outside \verb{(eps, 1-eps)}
-are shifted to \code{eps} or \code{1-eps}, and
-all values are logit-transformed,
-before the SVD is applied.
+Proportions outside (0, 1) are shifted to the smallest
+or largest proportion inside that interval, using
+\code{\link[poputils:trim_01]{poputils::trim_01()}}, and then logit-transformed.
 }
 
 \examples{

@@ -15,10 +15,9 @@
 #'
 #' @section Truncation and transformation:
 #' 
-#' Reported proportions outside `(eps, 1-eps)`
-#' are shifted to `eps` or `1-eps`, and
-#' all values are logit-transformed,
-#' before the SVD is applied.
+#' Proportions outside (0, 1) are shifted to the smallest
+#' or largest proportion inside that interval, using
+#' [poputils::trim_01()], and then logit-transformed.
 #'
 #' @param data A data frame containing OECD data.
 #' @param n_comp Number of SVD components
@@ -26,9 +25,6 @@
 #' @param year_min Only include data for
 #' `year_min` onwards. Ignored if
 #' `year_min` is `NULL` (the default).
-#' @param eps Parameter for truncating
-#' probabililities or rates.
-#' Default is `0.00001`.
 #'
 #' @returns A tibble
 #'
@@ -45,23 +41,20 @@
 #' @export
 coef_lfp <- function(data,
                      n_comp = 5,
-                     year_min = NULL,
-                     eps = 0.00001) {
+                     year_min = NULL) {
   poputils::check_n(n = n_comp,
                     nm_n = "n_comp",
                     min = 3L,
                     max = 6L,
                     divisible_by = NULL)
   n_comp <- as.integer(n_comp)
-  check_eps(eps)
   check_year_min(year_min)
   data <- tidy_lfp(data = data,
                    year_min = year_min)
   age_labels <- poputils::age_labels(type = "five", min = 15, max = 65)
   data <- data[data$age %in% age_labels, , drop = FALSE]
   lfp_calculate_coef(data = data,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
 }
 
 
@@ -91,7 +84,7 @@ coef_lfp <- function(data,
 #' lfp_data <- data_ssvd_lfp(data)
 #' ```
 #'
-#' @section coef_lfp Truncation and transformation
+#' @inheritSection coef_lfp Truncation and transformation
 #'
 #' @inheritParams coef_lfp
 #' @param age_max The upper limit of the
@@ -113,8 +106,7 @@ coef_lfp <- function(data,
 data_ssvd_lfp <- function(data,
                           age_max = 75,
                           n_comp = 5,
-                          year_min = NULL,
-                          eps = 0.00001) {
+                          year_min = NULL) {
   poputils::check_n(n = age_max,
                     nm_n = "age_max",
                     min = 20L,
@@ -125,7 +117,6 @@ data_ssvd_lfp <- function(data,
                     min = 3L,
                     max = 10L,
                     divisible_by = NULL)
-  check_eps(eps)
   age_max <- as.integer(age_max)
   n_comp <- as.integer(n_comp) 
   check_year_min(year_min)
@@ -135,18 +126,15 @@ data_ssvd_lfp <- function(data,
   cli::cli_progress_message("Carrying out SVD for 'total'...")
   total <- lfp_total(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'indep'...")
   indep <- lfp_indep(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Carrying out SVD for 'joint'...")
   joint <- lfp_joint(data = data,
                      labels_age = labels_age,
-                     n_comp = n_comp,
-                     eps = eps)
+                     n_comp = n_comp)
   cli::cli_progress_message("Combining results...")
   data <- vctrs::vec_rbind(total, indep, joint)
   data <- tibble::as_tibble(data)
@@ -246,16 +234,14 @@ tidy_lfp <- function(data,
 #'
 #' @param data A data frame, typically produced by 'tidy_lfp'.
 #' @param n_comp Number of components.
-#' @param eps Truncation parameter
 #'
 #' @returns A tibble
 #' 
 #' @noRd
-lfp_calculate_coef <- function(data, n_comp, eps) {
+lfp_calculate_coef <- function(data, n_comp) {
   calculate_coef_sex(data = data,
                      n_comp = n_comp,
-                     transform = "logit",
-                     eps = eps)
+                     transform = "logit")
 }
 
 
@@ -265,20 +251,17 @@ lfp_calculate_coef <- function(data, n_comp, eps) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #' 
 #' @noRd
 lfp_indep <- function(data,
                       labels_age,
-                      n_comp,
-                      eps) {
+                      n_comp) {
   make_indep(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 
@@ -288,20 +271,17 @@ lfp_indep <- function(data,
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Number of SVD components
-#' @param eps Truncation parameter
 #'
 #' @returns A data frame
 #'
 #' @noRd
 lfp_joint <- function(data,
                       labels_age,
-                      n_comp,
-                      eps) {
+                      n_comp) {
   make_joint(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }
 
 
@@ -340,15 +320,13 @@ lfp_make_labels_age <- function(data, age_max) {
 #' @param data A data frame
 #' @param labels_age List of character vectors
 #' @param n_comp Numbers of SVD components
-#' @param eps Truncation of probabilities
 #'
 #' @returns A data frame
 #'
 #' @noRd
-lfp_total <- function(data, labels_age, n_comp, eps) {
+lfp_total <- function(data, labels_age, n_comp) {
   make_total(data = data,
              labels_age = labels_age,
              n_comp = n_comp,
-             transform = "logit",
-             eps = eps)
+             transform = "logit")
 }

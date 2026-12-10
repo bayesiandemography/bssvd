@@ -15,20 +15,16 @@
 #' and `cols` arguments must uniquely identify
 #' all cells in the dataset.
 #'
-#' When `transform` is `"log"` or `"logit"`,
-#' `percent_variance()` converts any
-#' values for the measure variable
-#' that are less than `eps` to
-#' values greater than or equal to `eps` before
-#' transforming. The converted value is based on
-#' on a main effects model.
+#' When `transform` is `"log"`,
+#' [poputils::trim_0()] shifts values that are
+#' not strictly positive to the smallest strictly
+#' positive finite value in the matrix, and then
+#' the logarithm is taken.
 #'
 #' When `transform` is `"logit"`,
-#' `precent_variange() converts any
-#' values greater than `1-eps` to values
-#' less than or equal to `1-eps`
-#' before transforming. The converted value
-#' is based on main effects model.
+#' [poputils::trim_01()] shifts values outside
+#' (0, 1) to the smallest or largest value inside
+#' that interval, and then the logit is taken.
 #'
 #' @param data A data frame
 #' @param transform Transformation to apply
@@ -39,8 +35,6 @@
 #' used to distinguish different age profiles.
 #' @param n_comp Number of components to
 #' give percentages for. Default is `5`.
-#' @param eps Parameter controlling truncation.
-#' See below for details. Default is `0.00001`.
 #'
 #' @returns A numeric vector of length `n_comp`.
 #'
@@ -53,8 +47,7 @@ percent_variance <- function(data,
                              transform,
                              measure = "value",
                              cols = c("country", "time"),
-                             n_comp = 5,
-                             eps = 0.00001) {
+                             n_comp = 5) {
   transform <- match.arg(transform,
                          choices = c("log", "logit", "none"))
   check_n(n = n_comp,
@@ -62,7 +55,6 @@ percent_variance <- function(data,
           min = 1L,
           max = NULL,
           divisible_by = 1L)
-  check_eps(eps)
   nms_required <- c(measure, cols, "age")
   nms_data <- names(data)
   is_in_data <- nms_required %in% nms_data
@@ -83,11 +75,11 @@ percent_variance <- function(data,
                            measure = measure)
   m <- remove_cols_with_na(x = m, n_comp = n_comp)
   if (transform == "log") {
-    m <- replace_zeros(m, eps = eps)
+    m <- poputils::trim_0(m)
     m <- log(m)
   }
   else if (transform == "logit") {
-    m <- replace_zeros_ones(m, eps = eps)
+    m <- poputils::trim_01(m)
     m <- poputils::logit(m)
   }
   else if (transform == "none") {

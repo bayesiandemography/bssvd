@@ -4,7 +4,7 @@
 \alias{data_ssvd_lfp}
 \title{Prepare OECD Data on Labour Force Participation Rates}
 \usage{
-data_ssvd_lfp(data, age_max = 75, n_comp = 5, year_min = NULL, eps = 1e-05)
+data_ssvd_lfp(data, age_max = 75, n_comp = 5, year_min = NULL)
 }
 \arguments{
 \item{data}{A data frame containing OECD data.}
@@ -18,10 +18,6 @@ to include in result. Default is \code{5}.}
 \item{year_min}{Only include data for
 \code{year_min} onwards. Ignored if
 \code{year_min} is \code{NULL} (the default).}
-
-\item{eps}{Parameter for truncating
-probabililities or rates.
-Default is \code{0.00001}.}
 }
 \value{
 A tibble
@@ -50,8 +46,12 @@ lfp_df <- as.data.frame(lfp_sdmx)   ## can also be slow
 }\if{html}{\out{</div>}}
 }
 
-\section{coef_lfp Truncation and transformation}{
+\section{Truncation and transformation}{
 
+
+Proportions outside (0, 1) are shifted to the smallest
+or largest proportion inside that interval, using
+\code{\link[poputils:trim_01]{poputils::trim_01()}}, and then logit-transformed.
 }
 
 \examples{

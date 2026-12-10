@@ -4,7 +4,7 @@
 \alias{make_matrix_and_offset}
 \title{Create Components Needed by a Scaled SVD Object}
 \usage{
-make_matrix_and_offset(x, transform, n_comp = 10, eps = 1e-05)
+make_matrix_and_offset(x, transform, n_comp = 10)
 }
 \arguments{
 \item{x}{A matrix with value such as rates,
@@ -13,16 +13,14 @@ probabilities, or means.}
 \item{transform}{\code{"log"}, \code{"logit"}, or \code{"none"}.}
 
 \item{n_comp}{Number of components.}
-
-\item{eps}{Quantity used in setting
-floor and ceiling on value. See
-below for details. Default is \code{0.00001}.}
 }
 \value{
 A named list with two elements:
 \itemize{
-\item \code{matrix}, a numeric matrix
-\item \code{offset}, a numeric vector
+\item \code{matrix}, a numeric matrix with \code{n_comp} columns.
+\item \code{offset}, a list of \code{n_comp} numeric vectors.
+Element \code{r} is the offset for the first \code{r} columns of \code{matrix}.
+The final element is the offset for every column.
 }
 }
 \description{
@@ -35,17 +33,17 @@ other values. The construction proceeds as follows:
 \item transform values in matrix \code{x} (eg take logs);
 \item carry out a SVD on the transformed version of \code{x}; and
 \item centre and scale the results from the SVD to produce
-matrix \code{matrix} and vector \code{offset}.
+matrix \code{matrix} and list \code{offset}.
 }
 }
 \details{
+Let \eqn{r} be a number of components between 1 and \code{n_comp}.
 If
 \itemize{
-\item \eqn{X} is a the matrix of transformed values
-of \code{x}
-\item \eqn{F} is the matrix called \code{matrix},
-\item \eqn{g} is the vector called \code{offset}, and
-\item \eqn{\alpha} is a vector of standard normal variates,
+\item \eqn{X} is the matrix of transformed values of \code{x},
+\item \eqn{F} is the first \eqn{r} columns of \code{matrix},
+\item \eqn{g} is element \eqn{r} of \code{offset}, and
+\item \eqn{\alpha} is a vector of \eqn{r} standard normal variates,
 }
 
 and
@@ -63,17 +61,17 @@ the relationship between female and male rates,
 in which case rows are formed by interacting
 sex and age. See below for an example.
 
-When \code{transform} is \code{"log"} or \code{"logit"},
-\code{make_matrix_and_offset()} converts any
-values in \code{x} that are less than \code{eps} to
-values greater than or equal to \code{eps} before
-transforming. The converted value is based on
-on a main effects model.
+When \code{transform} is \code{"log"},
+\code{\link[poputils:trim_0]{poputils::trim_0()}} shifts values that are
+not strictly positive to the smallest strictly
+positive finite value in \code{x}, and then the
+logarithm is taken.
 
 When \code{transform} is \code{"logit"},
-\verb{make_matrix_and_offset() converts any values greater than }1-eps\code{to}1-eps`
-before transforming. The converted value
-is based on main effects model.
+\code{\link[poputils:trim_01]{poputils::trim_01()}} shifts values outside
+the interval (0, 1) to the smallest or largest
+value inside that interval, and then the
+logit is taken.
 }
 \examples{
 x <- matrix(rgamma(n = 150, shape = 1),
