@@ -309,24 +309,28 @@ hmd_indep <- function(data, n_comp, eps) {
               eps = eps)
   matrix <- lapply(l, function(x) x$matrix)
   offset <- lapply(l, function(x) x$offset)
+  n_age <- vapply(offset, function(g) length(g[[1L]]), 0L)
   labels_sexgender <- .mapply(rep.int,
-                              dots = list(x = as.character(data$key$sex),
-                                          times = lengths(offset)),
-                              MoreArgs = list())
-  labels_age <- lapply(offset, names)
+                             dots = list(x = as.character(data$key$sex),
+                                         times = n_age),
+                             MoreArgs = list())
+  labels_age <- lapply(offset, function(g) names(g[[1L]]))
   f <- data$key[c("type_age", "age_open")]
   matrix <- split(matrix, f = f)
   offset <- split(offset, f = f)
   matrix <- lapply(matrix, Matrix::.bdiag)
   concat_list <- function(x) do.call(c, x)
-  offset <- lapply(offset, concat_list)
+  offset <- lapply(offset, combine_offsets_indep)
   labels_sexgender <- split(labels_sexgender, f = f)
   labels_age <- split(labels_age, f = f)
   labels_sexgender <- lapply(labels_sexgender, concat_list)
   labels_age <- lapply(labels_age, concat_list)
   for (i in seq_along(offset)) {
     nms <- paste(labels_sexgender[[i]], labels_age[[i]], sep = ".")
-    names(offset[[i]]) <- nms
+    offset[[i]] <- lapply(offset[[i]], function(g) {
+      names(g) <- nms
+      g
+    })
     rownames(matrix[[i]]) <- nms
   }
   ans <- tibble::tibble(type = "indep",

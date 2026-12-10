@@ -66,6 +66,7 @@ test_that("'csa_indep' works with valid inputs", {
                    paste(ans_obtained$labels_sexgender[[1]],
                          ans_obtained$labels_age[[1]],
                          sep = "."))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 
@@ -87,6 +88,7 @@ test_that("'csa_joint' works with valid inputs", {
                    paste(ans_obtained$labels_sexgender[[1]],
                          ans_obtained$labels_age[[1]],
                          sep = "."))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 
@@ -106,6 +108,7 @@ test_that("'csa_total' works with valid inputs", {
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
   expect_identical(rownames(ans_obtained$matrix[[1]]),
                    as.character(ans_obtained$labels_age[[1]]))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 

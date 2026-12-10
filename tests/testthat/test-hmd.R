@@ -148,6 +148,7 @@ test_that("'hmd_indep' works with valid inputs", {
                                        y = ans_obtained$labels_age),
                            MoreArgs = list(sep = ".")),
                    lapply(ans_obtained$matrix, rownames))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 
@@ -177,6 +178,7 @@ test_that("'hmd_joint' works with valid inputs", {
                                        y = ans_obtained$labels_age),
                            MoreArgs = list(sep = ".")),
                    lapply(ans_obtained$matrix, rownames))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 10)
 })
 
 
@@ -242,6 +244,7 @@ test_that("'hmd_total' works with valid inputs", {
   expect_setequal(names(ans_obtained),
                   c("type", "labels_age", "labels_sexgender", "matrix", "offset"))
   expect_true(all(sapply(ans_obtained$matrix, is, "dgCMatrix")))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 6)
 })
 
 

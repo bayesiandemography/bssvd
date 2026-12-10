@@ -99,6 +99,36 @@ test_that("'make_indep' works with valid inputs", {
                    paste(ans_obtained$labels_sexgender[[1]],
                          ans_obtained$labels_age[[1]],
                          sep = "."))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
+  nms <- rownames(ans_obtained$matrix[[1]])
+  n_age <- length(nms) %/% 2L
+  labels_one <- ans_obtained$labels_age[[1]][seq_len(n_age)]
+  matrix_sex <- function(sex) {
+    ans <- data[data$sex == sex & data$age %in% labels_one, ]
+    ans$age <- factor(ans$age, levels = labels_one)
+    ans <- ans[order(ans$age), ]
+    rownames(ans) <- NULL
+    x <- poputils::to_matrix(ans,
+                             rows = "age",
+                             cols = c("country", "time"),
+                             measure = "value")
+    remove_cols_with_na(x, n_comp = 5)
+  }
+  offset_f <- make_matrix_and_offset(matrix_sex("Female"),
+                                     transform = "logit",
+                                     n_comp = 5,
+                                     eps = 0.00001)$offset
+  offset_m <- make_matrix_and_offset(matrix_sex("Male"),
+                                     transform = "logit",
+                                     n_comp = 5,
+                                     eps = 0.00001)$offset
+  i_f <- seq_len(n_age)
+  i_m <- i_f + n_age
+  for (r in seq_len(5)) {
+    g_r <- ans_obtained$offset[[1]][[r]]
+    expect_equal(unname(g_r[i_f]), unname(offset_f[[r]]))
+    expect_equal(unname(g_r[i_m]), unname(offset_m[[r]]))
+  }
 })
 
 
@@ -124,6 +154,7 @@ test_that("'make_joint' works with valid inputs", {
                    paste(ans_obtained$labels_sexgender[[1]],
                          ans_obtained$labels_age[[1]],
                          sep = "."))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 
@@ -266,6 +297,7 @@ test_that("'make_total' works with valid inputs", {
   expect_identical(rownames(ans_obtained$matrix[[1]]),
                    paste(ans_obtained$labels_age[[1]],
                          sep = "."))
+  expect_offset_versions(ans_obtained$offset, ans_obtained$matrix, n_comp = 5)
 })
 
 

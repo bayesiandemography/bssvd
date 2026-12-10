@@ -321,6 +321,27 @@ get_data_one <- function(data, labels_age) {
 
 
 ## HAS_TESTS
+#' Combine sex-specific offsets for an independent SVD
+#'
+#' @param offsets_by_sex A list with one element per sex.
+#' Each element is the `offset` list from `make_matrix_and_offset()`.
+#'
+#' @returns A list of length `n_comp`. Element `r` is the
+#' rank-`r` offsets concatenated in the order of `offsets_by_sex`.
+#'
+#' @noRd
+combine_offsets_indep <- function(offsets_by_sex) {
+  n_comp <- length(offsets_by_sex[[1L]])
+  ans <- vector(mode = "list", length = n_comp)
+  for (r in seq_len(n_comp)) {
+    pieces <- lapply(offsets_by_sex, function(offset) unname(offset[[r]]))
+    ans[[r]] <- vctrs::vec_c(!!!pieces)
+  }
+  ans
+}
+
+
+## HAS_TESTS
 #' Prepare Inputs for "indep" Type, ie Female and Male Separate
 #'
 #' @param data A data frame
@@ -367,10 +388,13 @@ make_indep <- function(data, labels_age, n_comp, transform, eps) {
   matrix <- lapply(ssvd_split, function(x) lapply(x, function(y) y$matrix))
   offset <- lapply(ssvd_split, function(x) lapply(x, function(y) y$offset))
   matrix <- lapply(matrix, Matrix::.bdiag)
-  offset <- lapply(offset, function(x) vctrs::vec_c(!!!x))
+  offset <- lapply(offset, combine_offsets_indep)
   for (i in seq_along(offset)) {
     nms <- paste(labels_sexgender[[i]], labels_age[[i]], sep = ".")
-    names(offset[[i]]) <- nms
+    offset[[i]] <- lapply(offset[[i]], function(g) {
+      names(g) <- nms
+      g
+    })
     rownames(matrix[[i]]) <- nms
   }
   tibble::tibble(type = "indep",

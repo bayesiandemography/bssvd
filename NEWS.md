@@ -3,6 +3,11 @@
 
 * Tidied documentation and tests
 
+* `make_matrix_and_offset()` returns one offset for each component
+  count. Element `r` is the offset for the first `r` components.
+  Independent-sex results concatenate the female and male offsets
+  within each count.
+
 # bssvd 0.2.0
 
 * Added functions `coef_hfd()`, `coef_hmd()`, and `coef_lfp()`
