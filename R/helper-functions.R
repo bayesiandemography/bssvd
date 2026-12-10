@@ -12,14 +12,14 @@
 #' - transform values in matrix `x` (eg take logs);
 #' - carry out a SVD on the transformed version of `x`; and
 #' - centre and scale the results from the SVD to produce
-#' matrix `matrix` and vector `offset`.
+#' matrix `matrix` and list `offset`.
 #'
-#' If 
-#' - \eqn{X} is a the matrix of transformed values
-#' of `x`
-#' - \eqn{F} is the matrix called `matrix`,
-#' - \eqn{g} is the vector called `offset`, and
-#' - \eqn{\alpha} is a vector of standard normal variates,
+#' Let \eqn{r} be a number of components between 1 and `n_comp`.
+#' If
+#' - \eqn{X} is the matrix of transformed values of `x`,
+#' - \eqn{F} is the first \eqn{r} columns of `matrix`,
+#' - \eqn{g} is element \eqn{r} of `offset`, and
+#' - \eqn{\alpha} is a vector of \eqn{r} standard normal variates,
 #'
 #' and
 #'
@@ -58,8 +58,10 @@
 #' below for details. Default is `0.00001`.
 #'
 #' @returns A named list with two elements:
-#' - `matrix`, a numeric matrix
-#' - `offset`, a numeric vector
+#' - `matrix`, a numeric matrix with `n_comp` columns.
+#' - `offset`, a list of `n_comp` numeric vectors.
+#'   Element `r` is the offset for the first `r` columns of `matrix`.
+#'   The final element is the offset for every column.
 #'
 #' @examples
 #' x <- matrix(rgamma(n = 150, shape = 1),
@@ -121,18 +123,33 @@ make_matrix_and_offset <- function(x,
              nu = n_comp,
              nv = n_comp)
   U <- svd$u
-  D <- diag(svd$d[seq_len(n_comp)])
+  d <- svd$d[seq_len(n_comp)]
+  D <- diag(d, nrow = n_comp, ncol = n_comp)
   V <- svd$v
   ## standardise
   m <- colMeans(V)
-  S <- diag(apply(V, MARGIN = 2L, FUN = stats::sd))
+  s <- apply(V, MARGIN = 2L, FUN = stats::sd)
+  S <- diag(s, nrow = n_comp, ncol = n_comp)
   matrix <- U %*% D %*% S
-  offset <- as.numeric(U %*% D %*% m)
+  ## element r is the offset for the first r components
+  offset <- vector(mode = "list", length = n_comp)
+  for (r in seq_len(n_comp)) {
+    keep <- seq_len(r)
+    U_r <- U[, keep, drop = FALSE]
+    D_r <- D[keep, keep, drop = FALSE]
+    m_r <- m[keep]
+    g_r <- U_r %*% D_r %*% m_r
+    offset[[r]] <- as.numeric(g_r)
+  }
   ## add names
   dn <- dimnames(x)
   if (!is.null(dn[[1L]])) {
     dimnames(matrix) <- c(dn[1L], list(component = seq_len(n_comp)))
-    names(offset) <- dn[[1L]]
+    row_names <- dn[[1L]]
+    offset <- lapply(offset, function(g) {
+      names(g) <- row_names
+      g
+    })
   }
   ## convert matrix to sparse matrix
   matrix <- Matrix::sparseMatrix(i = row(matrix),

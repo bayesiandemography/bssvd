@@ -142,9 +142,13 @@ test_that("'make_matrix_and_offset' performs correctly with valid inputs - log",
     ans <- make_matrix_and_offset(x = x, transform = "log")
     expect_identical(names(ans), c("matrix", "offset"))
     expect_identical(dim(ans$matrix), c(18L, 10L))
-    expect_identical(length(ans$offset), 18L)
-    expect_false(any(vapply(ans, anyNA, FALSE)))
-    expect_false(any(vapply(ans, function(x) any(is.infinite(x)), FALSE)))
+    expect_identical(length(ans$offset), 10L)
+    expect_true(all(vapply(ans$offset, length, 1L) == 18L))
+    expect_true(all(vapply(ans$offset, function(g) identical(names(g), rownames(x)), FALSE)))
+    expect_false(anyNA(ans$matrix))
+    expect_false(any(is.infinite(ans$matrix)))
+    expect_false(any(vapply(ans$offset, anyNA, FALSE)))
+    expect_false(any(vapply(ans$offset, function(g) any(is.infinite(g)), FALSE)))
 })
 
 test_that("'make_matrix_and_offset' performs correctly with valid inputs - logit", {
@@ -156,8 +160,11 @@ test_that("'make_matrix_and_offset' performs correctly with valid inputs - logit
     x$value <- rbeta(nrow(x), shape1 = 2, shape2 = 3)
     x <- poputils::to_matrix(x, rows = age, cols = c(sex, year, country), measure = value)
     ans <- make_matrix_and_offset(x = x, transform = "logit")
-    expect_false(any(sapply(ans, function(x) any(is.infinite(x)))))
-    expect_false(any(sapply(ans, anyNA)))
+    expect_identical(length(ans$offset), 10L)
+    expect_false(anyNA(ans$matrix))
+    expect_false(any(is.infinite(ans$matrix)))
+    expect_false(any(vapply(ans$offset, anyNA, FALSE)))
+    expect_false(any(vapply(ans$offset, function(g) any(is.infinite(g)), FALSE)))
 })
 
 test_that("'make_matrix_and_offset' performs correctly with valid inputs - none", {
@@ -169,8 +176,27 @@ test_that("'make_matrix_and_offset' performs correctly with valid inputs - none"
     x$value <- rnorm(nrow(x))
     x <- poputils::to_matrix(x, rows = age, cols = c(sex, year, country), measure = value)
     ans <- make_matrix_and_offset(x = x, transform = "none")
-    expect_false(any(sapply(ans, function(x) any(is.infinite(x)))))
-    expect_false(any(sapply(ans, anyNA)))
+    expect_identical(length(ans$offset), 10L)
+    expect_false(anyNA(ans$matrix))
+    expect_false(any(is.infinite(ans$matrix)))
+    expect_false(any(vapply(ans$offset, anyNA, FALSE)))
+    expect_false(any(vapply(ans$offset, function(g) any(is.infinite(g)), FALSE)))
+})
+
+test_that("'make_matrix_and_offset' offset for r components matches a call with n_comp = r", {
+    set.seed(0)
+    x <- matrix(rgamma(n = 80, shape = 1),
+                nrow = 8,
+                ncol = 10,
+                dimnames = list(age = paste0("a", seq_len(8)), NULL))
+    ans <- make_matrix_and_offset(x = x, transform = "log", n_comp = 3)
+    expect_identical(length(ans$offset), 3L)
+    for (r in seq_len(3)) {
+        ans_r <- make_matrix_and_offset(x = x, transform = "log", n_comp = r)
+        expect_identical(length(ans_r$offset), r)
+        expect_equal(ans$offset[[r]], ans_r$offset[[r]])
+        expect_identical(names(ans$offset[[r]]), rownames(x))
+    }
 })
 
 test_that("'make_matrix_and_offset' gives expected error when too few columns", {
@@ -185,7 +211,7 @@ test_that("'make_matrix_and_offset' gives expected error when too few columns", 
                  "`ncol\\(x\\)` less than `n_comp`.")
 })
 
-test_that("'make_matrix_and_offset' gives expected error when too few columns", {
+test_that("'make_matrix_and_offset' gives expected error when too few rows", {
     set.seed(0)
     x <- expand.grid(age = 0:2,
                      sex = c("F", "M", "T"),
@@ -208,7 +234,7 @@ test_that("'make_matrix_and_offset' gives expected error when negative values", 
                  "`transform` is \"log\" but `x` has 2 negative values")
 })
 
-test_that("'make_matrix_and_offset' gives expected error when negative values", {
+test_that("'make_matrix_and_offset' gives expected error when values greater than 1", {
     x <- expand.grid(age = 0:10,
                      sex = c("F", "M", "T"),
                      year = 2000:2001,
