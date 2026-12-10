@@ -30,7 +30,8 @@ Default is \code{"rate"}.}
 to include in result. Default is \code{5}.}
 }
 \value{
-A tibble
+A tibble with the columns in
+Section "Scaled SVD columns".
 }
 \description{
 Process data on age-specific migration probabilities
@@ -89,6 +90,41 @@ If \code{measure_type} is \code{"prob"}, values outside (0, 1)
 are shifted to the smallest or largest value inside
 that interval, using \code{\link[poputils:trim_01]{poputils::trim_01()}}, and then
 logit-transformed.
+}
+
+\section{Scaled SVD columns}{
+
+
+The tibble has one row for each age classification
+and decomposition. \code{\link[bage:ssvd]{bage::ssvd()}} also requires a
+\code{version} column, which the caller supplies.
+The columns created here are:
+\itemize{
+\item \code{type}. \code{"total"}, \code{"joint"}, or \code{"indep"}.
+\code{"total"} pools the sexes, \code{"joint"} stacks
+them in one decomposition, and \code{"indep"} uses
+a separate decomposition for each sex.
+Functions for databases without a sex
+classification return \code{"total"} only.
+\item \code{labels_age}. Age labels for the rows of
+\code{matrix} and the elements of each vector
+in \code{offset}.
+\item \code{labels_sexgender}. Sex or gender labels
+for those rows, or \code{NULL} when \code{type}
+is \code{"total"}.
+\item \code{matrix}. Scaled components. Each matrix
+has \code{n_comp} columns when \code{type} is
+\code{"total"} or \code{"joint"}, and \code{2 * n_comp}
+columns when \code{type} is \code{"indep"}.
+\item \code{offset}. A list of length \code{n_comp},
+including when \code{type} is \code{"indep"}.
+Element \code{r} is the offset for the first
+\code{r} components. When \code{type} is \code{"indep"},
+that element concatenates the female
+offset and then the male offset.
+Each vector is named with the rownames
+of the corresponding matrix.
+}
 }
 
 \examples{

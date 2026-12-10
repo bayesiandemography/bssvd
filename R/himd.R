@@ -124,10 +124,12 @@ coef_himd <- function(zipfile,
 #' in fact be very similar.
 #'
 #' @inheritSection coef_himd Truncation and transformation
+#' @inheritSection data_ssvd_hmd Scaled SVD columns
 #'
 #' @inheritParams coef_himd
 #'
-#' @returns A tibble
+#' @returns A tibble with the columns in
+#' Section "Scaled SVD columns".
 #'
 #' @seealso
 #' - [coef_hfd()] Obtain time series

@@ -1,6 +1,10 @@
 
 # bssvd 0.2.0.9000
 
+* `data_ssvd_*()` documents the columns it returns.
+  `offset` is a list of length `n_comp`, and element
+  `r` is the offset for the first `r` components.
+
 * `make_matrix_and_offset()`, `data_ssvd_*()`, `coef_*()`, and
   `percent_variance()` trim rates with `poputils::trim_0()` and
   probabilities with `poputils::trim_01()`. Values above 1 are

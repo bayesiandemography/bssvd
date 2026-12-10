@@ -96,7 +96,40 @@ coef_hmd <- function(zipfile,
 #'
 #' @inheritParams coef_hmd
 #'
-#' @returns A tibble
+#' @section Scaled SVD columns:
+#'
+#' The tibble has one row for each age classification
+#' and decomposition. [bage::ssvd()] also requires a
+#' `version` column, which the caller supplies.
+#' The columns created here are:
+#'
+#' - `type`. `"total"`, `"joint"`, or `"indep"`.
+#'   `"total"` pools the sexes, `"joint"` stacks
+#'   them in one decomposition, and `"indep"` uses
+#'   a separate decomposition for each sex.
+#'   Functions for databases without a sex
+#'   classification return `"total"` only.
+#' - `labels_age`. Age labels for the rows of
+#'   `matrix` and the elements of each vector
+#'   in `offset`.
+#' - `labels_sexgender`. Sex or gender labels
+#'   for those rows, or `NULL` when `type`
+#'   is `"total"`.
+#' - `matrix`. Scaled components. Each matrix
+#'   has `n_comp` columns when `type` is
+#'   `"total"` or `"joint"`, and `2 * n_comp`
+#'   columns when `type` is `"indep"`.
+#' - `offset`. A list of length `n_comp`,
+#'   including when `type` is `"indep"`.
+#'   Element `r` is the offset for the first
+#'   `r` components. When `type` is `"indep"`,
+#'   that element concatenates the female
+#'   offset and then the male offset.
+#'   Each vector is named with the rownames
+#'   of the corresponding matrix.
+#'
+#' @returns A tibble with the columns in
+#' Section "Scaled SVD columns".
 #'
 #' @seealso
 #' - [coef_hfd()] Obtain time series

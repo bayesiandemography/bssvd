@@ -96,13 +96,15 @@ coef_hfd <- function(data,
 #' This shifting of ASFRs is common in analyses of fertility.
 #'
 #' @inheritSection coef_hfd Truncation and transformation
+#' @inheritSection data_ssvd_hmd Scaled SVD columns
 #'
 #' @inheritParams coef_hfd
 #' @param age_min_max,age_max_min Every age classification
 #' must at least span the range `[age_min_max, age_max_min)`.
 #' Defaults are `15` and `50`.
 #'
-#' @returns A tibble
+#' @returns A tibble with the columns in
+#' Section "Scaled SVD columns".
 #'
 #' @seealso
 #' - [coef_hfd()] Obtain time series

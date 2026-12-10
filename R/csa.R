@@ -85,10 +85,12 @@ coef_csa <- function(data,
 #' ```
 #'
 #' @inheritSection coef_csa Truncation and transformation
+#' @inheritSection data_ssvd_hmd Scaled SVD columns
 #'
 #' @inheritParams coef_csa
 #'
-#' @returns A tibble
+#' @returns A tibble with the columns in
+#' Section "Scaled SVD columns".
 #'
 #' @seealso
 #' - [coef_csa()] Obtain time series

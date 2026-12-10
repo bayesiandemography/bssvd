@@ -85,12 +85,14 @@ coef_lfp <- function(data,
 #' ```
 #'
 #' @inheritSection coef_lfp Truncation and transformation
+#' @inheritSection data_ssvd_hmd Scaled SVD columns
 #'
 #' @inheritParams coef_lfp
 #' @param age_max The upper limit of the
 #' oldest closed age group. Default is `75`.
 #'
-#' @returns A tibble
+#' @returns A tibble with the columns in
+#' Section "Scaled SVD columns".
 #'
 #' @seealso
 #' - [tidy_lfp()] Format OECD labour force
